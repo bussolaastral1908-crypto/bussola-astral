@@ -295,7 +295,7 @@ header.nav { position:sticky; top:0; z-index:50; background:rgba(7,5,26,.82); ba
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-cta">
-      <a class="nav-login" href="#" onclick="openModal('login');return false">Já tenho conta</a>
+      <a class="nav-login" href="/login.html">Já tenho conta</a>
       <a class="btn btn-gold btn-sm" href="/cadastro.html">Criar meu mapa grátis</a>
     </div>
   </div>
@@ -495,65 +495,10 @@ header.nav { position:sticky; top:0; z-index:50; background:rgba(7,5,26,.82); ba
   </div>
 </footer>
 
-<!-- ═══════════════════ AUTH MODAL ════════════════════════ -->
-<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal()">✕</button>
-    <div id="modal-register-view">
-      <div class="modal-title">Criar conta</div>
-      <div class="modal-sub">Crie sua conta e seja redirecionado para o checkout</div>
-      <div class="mtabs">
-        <button class="mtab active" onclick="setModalTab('register')">Criar conta</button>
-        <button class="mtab" onclick="setModalTab('login')">Já tenho conta</button>
-      </div>
-      <div id="reg-form">
-        <div class="form-group"><label>Nome completo</label><input class="form-input" id="reg-name" type="text" placeholder="Seu nome"><div class="form-alert" id="reg-name-err">Informe seu nome.</div></div>
-        <div class="form-group"><label>Email</label><input class="form-input" id="reg-email" type="email" placeholder="seu@email.com"><div class="form-alert" id="reg-email-err">Email inválido.</div></div>
-        <div class="form-group"><label>Senha</label><input class="form-input" id="reg-pass" type="password" placeholder="Mínimo 8 caracteres"><div class="form-alert" id="reg-pass-err">Mínimo 8 caracteres.</div></div>
-        <div class="form-group"><label>Data de nascimento</label><input class="form-input" id="reg-date" type="date"><div class="form-alert" id="reg-date-err">Informe a data.</div></div>
-        <div class="form-alert" id="reg-generic-err" style="display:none;margin-bottom:.5rem"></div>
-        <button class="btn-submit" id="reg-btn" onclick="doRegister()">✦ Criar conta e pagar</button>
-        <div class="form-switch">Já tem conta? <a onclick="setModalTab('login')">Entrar →</a></div>
-      </div>
-      <div id="login-form" style="display:none">
-        <div class="form-group"><label>Email</label><input class="form-input" id="login-email" type="email" placeholder="seu@email.com"></div>
-        <div class="form-group"><label>Senha</label><input class="form-input" id="login-pass" type="password" placeholder="Sua senha"></div>
-        <div class="form-alert" id="login-err" style="display:none;margin-bottom:.5rem"></div>
-        <button class="btn-submit" id="login-btn" onclick="doLogin()">✦ Entrar e pagar</button>
-        <div class="form-switch">Não tem conta? <a onclick="setModalTab('register')">Criar grátis →</a></div>
-      </div>
-    </div>
-    <div id="modal-success-view" style="display:none">
-      <div class="modal-success">
-        <div class="s-icon">✦</div>
-        <h3>Conta criada!</h3>
-        <p>Redirecionando para o checkout seguro...<br>Seu acesso Premium será liberado imediatamente após o pagamento.</p>
-        <div style="width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--purple2);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto"></div>
-      </div>
-    </div>
-    <div id="modal-already-premium" style="display:none">
-      <div class="modal-success">
-        <div class="s-icon">⭐</div>
-        <h3>Você já é Premium!</h3>
-        <p>Sua conta já tem acesso completo. Acesse seu mapa astral agora.</p>
-        <a href="/hoje?aba=previsao" class="btn-submit" style="display:inline-block;text-decoration:none">Acessar meu mapa →</a>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ═══════════════════ SCRIPTS ════════════════════════════ -->
 <script>
 /* ── QUEM JÁ É PREMIUM VAI DIRETO PRO HORÓSCOPO ── */
 (async()=>{if(!window.BAConta||!BAConta.hasSession())return;const p=await BAConta.fetchProfile();if(p&&p.is_premium)window.location.href='/hoje';})();
-
-async function irParaCheckout(){
-  const headers=Object.assign({'Content-Type':'application/json'},window.BAConta&&BAConta.getToken()?{Authorization:'Bearer '+BAConta.getToken()}:{});
-  const resp=await fetch('/api/create-checkout',{method:'POST',headers,body:JSON.stringify({plan:'monthly'})});
-  const json=await resp.json().catch(()=>({}));
-  if(json.url){setTimeout(()=>{window.location.href=json.url;},1200);}
-  else{document.getElementById('modal-success-view').innerHTML='<p style="color:var(--red);text-align:center">Erro ao criar checkout. Tente novamente ou contate contato@bussolaastral.com</p>';}
-}
 
 /* ── STARFIELD CANVAS ── */
 (function(){
@@ -579,36 +524,6 @@ async function irParaCheckout(){
   document.addEventListener('scroll',()=>{const y=window.scrollY*.08;c.style.transform=`translateY(${y}px)`;});
 })();
 
-/* ── MODAL ── */
-function openModal(tab='register'){document.getElementById('modal-overlay').classList.add('active');setModalTab(tab);document.body.style.overflow='hidden';}
-function closeModal(){document.getElementById('modal-overlay').classList.remove('active');document.body.style.overflow='';}
-function setModalTab(tab){const isReg=tab==='register';document.getElementById('reg-form').style.display=isReg?'':'none';document.getElementById('login-form').style.display=isReg?'none':'';document.querySelectorAll('.mtab').forEach((b,i)=>b.classList.toggle('active',i===(isReg?0:1)));}
-function showErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.style.display='block';}
-function hideErr(id){document.getElementById(id).style.display='none';}
-async function doRegister(){
-  const name=document.getElementById('reg-name').value.trim();const email=document.getElementById('reg-email').value.trim();const pass=document.getElementById('reg-pass').value;const date=document.getElementById('reg-date').value;
-  let ok=true;['reg-name-err','reg-email-err','reg-pass-err','reg-date-err','reg-generic-err'].forEach(hideErr);
-  if(!name){showErr('reg-name-err','Informe seu nome.');ok=false;}
-  if(!/\S+@\S+\.\S+/.test(email)){showErr('reg-email-err','Email inválido.');ok=false;}
-  if(pass.length<8){showErr('reg-pass-err','Mínimo 8 caracteres.');ok=false;}
-  if(!date){showErr('reg-date-err','Informe a data de nascimento.');ok=false;}
-  if(!ok)return;
-  const btn=document.getElementById('reg-btn');btn.disabled=true;btn.textContent='Criando conta...';
-  try{
-    await registerUser(email,pass,{name,birth_date:date});
-    document.getElementById('modal-register-view').style.display='none';document.getElementById('modal-success-view').style.display='block';
-    await irParaCheckout();
-  }catch(e){showErr('reg-generic-err',e.message||'Erro ao criar conta.');btn.disabled=false;btn.textContent='✦ Criar conta e pagar';}
-}
-async function doLogin(){
-  const email=document.getElementById('login-email').value.trim();const pass=document.getElementById('login-pass').value;hideErr('login-err');
-  const btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='Entrando...';
-  try{
-    const{profile:p}=await loginUser(email,pass);
-    if(p&&p.is_premium){document.getElementById('modal-register-view').style.display='none';document.getElementById('modal-already-premium').style.display='block';}
-    else{document.getElementById('modal-register-view').style.display='none';document.getElementById('modal-success-view').style.display='block';await irParaCheckout();}
-  }catch(e){showErr('login-err',e.message||'Erro ao entrar.');btn.disabled=false;btn.textContent='✦ Entrar e pagar';}
-}
 function toggleFaq(el){el.parentElement.classList.toggle('open');}
 
 </script>

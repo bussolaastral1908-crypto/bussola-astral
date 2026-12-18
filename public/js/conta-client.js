@@ -33,6 +33,7 @@
     if (!r.ok) {
       const err = new Error(data.error || 'Não deu certo agora. Tente de novo.');
       err.status = r.status;
+      err.code = data.code || '';
       throw err;
     }
     return data;
@@ -104,6 +105,33 @@
     await api('excluir', { body: email ? { email, password } : {}, auth: !email });
     if (!email) limpar();
   }
+
+  // Olho para mostrar a senha (18/12/2026): o navegador pode preencher uma senha antiga salva
+  // e a pessoa acha que digitou outra. Entra em todo campo de senha das telas que usam este arquivo.
+  function olhosDeSenha() {
+    document.querySelectorAll('input[type="password"]').forEach(function (inp) {
+      if (inp.dataset.olho) return;
+      inp.dataset.olho = '1';
+      var box = document.createElement('span');
+      box.style.cssText = 'position:relative;display:block';
+      inp.parentNode.insertBefore(box, inp);
+      box.appendChild(inp);
+      inp.style.paddingRight = '46px';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Mostrar senha');
+      b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+      b.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;color:#c9b8ff;opacity:.8;padding:6px;line-height:0';
+      b.addEventListener('click', function () {
+        var ver = inp.type === 'password';
+        inp.type = ver ? 'text' : 'password';
+        b.setAttribute('aria-label', ver ? 'Esconder senha' : 'Mostrar senha');
+        b.style.opacity = ver ? '1' : '.75';
+      });
+      box.appendChild(b);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', olhosDeSenha); else olhosDeSenha();
 
   Object.assign(window, { registerUser, loginUser, logoutUser, resetPassword, getActiveProfile });
   window.BAConta = { hasSession, fetchProfile, saveProfile, deleteAccount, getToken, logout: logoutUser, resetPassword };

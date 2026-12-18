@@ -388,7 +388,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         showAlert('✓ Login realizado com sucesso! Redirecionando...', 'ok');
         setTimeout(() => window.location.href = destino(), 1000);
     } catch (err) {
-        showAlert(err.message || 'E-mail ou senha incorretos.', 'bad');
+        const extra = err.code === 'sem_conta' ? ' <a href="/cadastro.html" style="color:inherit;text-decoration:underline">Criar conta grátis</a>'
+            : err.code === 'senha' ? ' <a href="#" onclick="openReset();return false" style="color:inherit;text-decoration:underline">Esqueci minha senha</a>' : '';
+        showAlert((err.message || 'E-mail ou senha incorretos.') + extra, 'bad');
         btn.disabled = false;
         btn.textContent = '✦ Entrar';
     }

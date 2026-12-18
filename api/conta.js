@@ -117,8 +117,10 @@ const ACOES = {
     const b = corpo(req);
     const email = normEmail(b.email);
     const conta = await kv.get(keyConta(email));
-    if (!conta || !(await checkPass(b.password, conta.passHash))) {
-      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    // 18/12/2026: mensagem separada — "e-mail ou senha incorretos" fazia parecer que o cadastro sumiu.
+    if (!conta) return res.status(401).json({ code: 'sem_conta', error: 'Não encontramos uma conta com este e-mail. Confira se digitou igual ao cadastro ou crie sua conta grátis.' });
+    if (!(await checkPass(b.password, conta.passHash))) {
+      return res.status(401).json({ code: 'senha', error: 'Senha incorreta. Clique no olho para ver o que foi digitado, ou use "Esqueci minha senha".' });
     }
     // último acesso (painel administrativo); falha aqui não impede o login
     try { await kv.set(keyConta(email), { ...conta, lastLogin: new Date().toISOString() }); } catch (e) { console.error('[conta] lastLogin', e.message); }
